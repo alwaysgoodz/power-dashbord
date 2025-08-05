@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电站监测 - 光伏发电实时数据</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: #fff;
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .back-btn {
+            font-size: 18px;
+            margin-right: 15px;
+            color: #666;
+        }
+        
+        .title {
+            font-size: 18px;
+            font-weight: 500;
+        }
+        
+        .station-info {
+            padding: 20px;
+            background: white;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .info-value {
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .status-normal {
+            color: #52c41a;
+        }
+        
+        .tabs {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px 10px;
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            color: #1890ff;
+            border-bottom-color: #1890ff;
+        }
+        
+        .chart-container {
+            padding: 20px;
+            background: white;
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .chart-unit {
+            font-size: 12px;
+            color: #999;
+            text-align: right;
+            margin-bottom: 15px;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            margin-right: 5px;
+            border-radius: 2px;
+        }
+        
+        .legend-green {
+            background: #52c41a;
+        }
+        
+        .legend-blue {
+            background: #1890ff;
+        }
+        
+        #chart {
+            width: 100%;
+            height: 300px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            background: #f0f0f0;
+            margin: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 15px 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                margin: 0;
+            }
+            
+            .header {
+                padding: 12px 15px;
+            }
+            
+            .station-info {
+                padding: 15px;
+            }
+            
+            .chart-container {
+                padding: 15px;
+            }
+            
+            .stats-grid {
+                margin: 15px;
+            }
+            
+            .stat-card {
+                padding: 12px 8px;
+            }
+            
+            .stat-value {
+                font-size: 16px;
+            }
+            
+            .tab {
+                padding: 12px 8px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <span class="back-btn">‹</span>
+            <span class="title">电站监测</span>
+        </div>
+        
+        <div class="station-info">
+            <div class="info-row">
+                <span class="info-label">发电户名</span>
+                <span class="info-value">*宗瑞</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">装机地址</span>
+                <span class="info-value">山西省运城市闻喜县****乡464号</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">装机容量</span>
+                <span class="info-value">6 kW</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">消纳方式</span>
+                <span class="info-value">全额上网</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">运行状态</span>
+                <span class="info-value status-normal">正常</span>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab" data-tab="generation">发电量分析</div>
+            <div class="tab" data-tab="power">发电功率分析</div>
+            <div class="tab active" data-tab="efficiency">发电效率分析</div>
+        </div>
+        
+        <div class="chart-container">
+            <div class="chart-title" id="chartTitle">发电有效利用时长</div>
+            <div class="chart-unit" id="chartUnit">单位：小时</div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color legend-green"></div>
+                    <span>本发电户</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color legend-blue"></div>
+                    <span>同地区(县)平均</span>
+                </div>
+            </div>
+            
+            <div id="chart"></div>
+        </div>
+        
+        <div class="stats-grid" id="statsGrid">
+            <!-- 统计卡片将通过JavaScript动态生成 -->
+        </div>
+    </div>
+    <script>
+        // 全局变量
+        let chart;
+        let currentTab = 'efficiency';
+        let refreshInterval;
+
+        // 数据配置
+        const tabConfig = {
+            generation: {
+                title: '日发电量',
+                unit: '单位：kWh',
+                userRange: [8, 35],
+                avgRange: [6, 32]
+            },
+            power: {
+                title: '实时发电功率',
+                unit: '单位：kW',
+                userRange: [0.1, 5.8],
+                avgRange: [0.1, 5.5]
+            },
+            efficiency: {
+                title: '发电有效利用时长',
+                unit: '单位：小时',
+                userRange: [2.0, 6.5],
+                avgRange: [1.8, 6.2]
+            }
+        };
+
+        // 获取当前时间并判断是否为白天
+        function isDayTime() {
+            const hour = new Date().getHours();
+            return hour >= 6 && hour <= 18;
+        }
+
+        // 生成基于时间的发电功率（正弦曲线）
+        function generatePowerByTime(hour) {
+            if (hour < 6 || hour > 18) return 0;
+
+            // 将6-18点映射到0-π的正弦曲线
+            const normalizedHour = (hour - 6) / 12; // 0-1
+            const sineValue = Math.sin(normalizedHour * Math.PI);
+
+            // 峰值在13点左右，范围4.5-5.8kW
+            const peakPower = 4.5 + Math.random() * 1.3;
+            return sineValue * peakPower * (0.8 + Math.random() * 0.4); // 添加随机波动
+        }
+
+        // 生成模拟数据
+        function generateData(type) {
+            const config = tabConfig[type];
+            const data = {
+                user: [],
+                avg: [],
+                xAxis: []
+            };
+
+            if (type === 'power') {
+                // 功率分析：显示24小时数据
+                for (let i = 0; i < 24; i++) {
+                    const hour = i;
+                    data.xAxis.push(hour.toString().padStart(2, '0'));
+
+                    if (isDayTime() || hour >= 6 && hour <= 18) {
+                        data.user.push(Number(generatePowerByTime(hour).toFixed(2)));
+                        data.avg.push(Number((generatePowerByTime(hour) * (0.85 + Math.random() * 0.3)).toFixed(2)));
+                    } else {
+                        data.user.push(0);
+                        data.avg.push(0);
+                    }
+                }
+            } else {
+                // 发电量和效率分析：显示7天数据
+                const days = ['12', '01', '02', '03', '04', '05', '06', '07'];
+                days.forEach(day => {
+                    data.xAxis.push(day);
+
+                    const userValue = config.userRange[0] + Math.random() * (config.userRange[1] - config.userRange[0]);
+                    const avgValue = config.avgRange[0] + Math.random() * (config.avgRange[1] - config.avgRange[0]);
+
+                    data.user.push(Number(userValue.toFixed(2)));
+                    data.avg.push(Number(avgValue.toFixed(2)));
+                });
+            }
+
+            return data;
+        }
+
+        // 计算统计数据
+        function calculateStats(userData, avgData) {
+            const userMax = Math.max(...userData);
+            const userMin = Math.min(...userData.filter(v => v > 0));
+            const userAvg = userData.reduce((a, b) => a + b, 0) / userData.length;
+
+            const avgMax = Math.max(...avgData);
+            const avgMin = Math.min(...avgData.filter(v => v > 0));
+            const avgAverage = avgData.reduce((a, b) => a + b, 0) / avgData.length;
+
+            return {
+                userMax: userMax.toFixed(2),
+                userMin: userMin.toFixed(2),
+                userAvg: userAvg.toFixed(2),
+                avgMax: avgMax.toFixed(2),
+                avgMin: avgMin.toFixed(2),
+                avgAverage: avgAverage.toFixed(2)
+            };
+        }
+
+        // 渲染统计卡片
+        function renderStats(stats) {
+            const statsGrid = document.getElementById('statsGrid');
+            const config = tabConfig[currentTab];
+
+            let unit = '';
+            if (config.unit.includes('kWh')) unit = '';
+            else if (config.unit.includes('kW')) unit = '';
+            else if (config.unit.includes('小时')) unit = '';
+
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${stats.userMax}</div>
+                    <div class="stat-label">本发电户最大值</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.userMin}</div>
+                    <div class="stat-label">本发电户最小值</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.userAvg}</div>
+                    <div class="stat-label">本发电户平均值</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.avgMax}</div>
+                    <div class="stat-label">同地区(县)<br>最大值</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.avgMin}</div>
+                    <div class="stat-label">同地区(县)<br>最小值</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.avgAverage}</div>
+                    <div class="stat-label">同地区(县)<br>平均值</div>
+                </div>
+            `;
+        }
+
+        // 渲染图表
+        function renderChart() {
+            const data = generateData(currentTab);
+            const config = tabConfig[currentTab];
+            const stats = calculateStats(data.user, data.avg);
+
+            // 更新标题和单位
+            document.getElementById('chartTitle').textContent = config.title;
+            document.getElementById('chartUnit').textContent = config.unit;
+
+            // 渲染统计卡片
+            renderStats(stats);
+
+            // 配置图表选项
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    },
+                    formatter: function(params) {
+                        let result = params[0].axisValue + '<br/>';
+                        params.forEach(param => {
+                            result += param.marker + param.seriesName + ': ' + param.value + '<br/>';
+                        });
+                        return result;
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: data.xAxis,
+                    axisLine: {
+                        lineStyle: {
+                            color: '#e8e8e8'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#666'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: {
+                        show: false
+                    },
+                    axisTick: {
+                        show: false
+                    },
+                    axisLabel: {
+                        color: '#666'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: '#f0f0f0'
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '本发电户',
+                        type: 'bar',
+                        data: data.user,
+                        itemStyle: {
+                            color: '#52c41a'
+                        },
+                        barWidth: '35%'
+                    },
+                    {
+                        name: '同地区(县)平均',
+                        type: 'bar',
+                        data: data.avg,
+                        itemStyle: {
+                            color: '#1890ff'
+                        },
+                        barWidth: '35%'
+                    }
+                ]
+            };
+
+            chart.setOption(option);
+        }
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 更新当前标签
+            currentTab = tabName;
+
+            // 更新标签样式
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+
+            // 重新渲染图表
+            renderChart();
+        }
+
+        // 初始化
+        function init() {
+            // 初始化图表
+            chart = echarts.init(document.getElementById('chart'));
+
+            // 绑定标签页点击事件
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    switchTab(tab.dataset.tab);
+                });
+            });
+
+            // 首次渲染
+            renderChart();
+
+            // 设置定时刷新（每5秒）
+            refreshInterval = setInterval(() => {
+                renderChart();
+            }, 5000);
+
+            // 响应式处理
+            window.addEventListener('resize', () => {
+                chart.resize();
+            });
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+
+        // 页面卸载时清理定时器
+        window.addEventListener('beforeunload', () => {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>
